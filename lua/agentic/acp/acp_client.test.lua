@@ -228,30 +228,28 @@ describe("ACPClient", function()
             assert.is_not_nil(encoded:find('"boolean":{}', 1, true))
         end)
 
-        it(
-            "advertises parameterizedModelPicker for cursor-acp",
-            function()
-                create_ready_client(nil, "cursor-acp")
+        it("advertises parameterizedModelPicker for cursor-acp", function()
+            create_ready_client(nil, "cursor-acp")
 
-                assert.is_not_nil(captured_initialize_params)
-                --- @cast captured_initialize_params agentic.acp.InitializeParams
+            assert.is_not_nil(captured_initialize_params)
+            --- @cast captured_initialize_params agentic.acp.InitializeParams
 
-                local meta =
-                    captured_initialize_params.clientCapabilities._meta
-                assert.is_not_nil(meta)
-                --- @cast meta -nil
-                assert.equal(true, meta.parameterizedModelPicker)
-            end
-        )
+            --- ACP `_meta` collides with LuaLS `doc.privateName` (`_*`).
+            --- @diagnostic disable-next-line: invisible
+            local meta = captured_initialize_params.clientCapabilities._meta
+            assert.is_not_nil(meta)
+            --- @cast meta -nil
+            assert.equal(true, meta.parameterizedModelPicker)
+        end)
 
         it("omits _meta for a non-Cursor provider", function()
             create_ready_client()
 
             assert.is_not_nil(captured_initialize_params)
             --- @cast captured_initialize_params agentic.acp.InitializeParams
-            assert.is_nil(
-                captured_initialize_params.clientCapabilities._meta
-            )
+            --- ACP `_meta` collides with LuaLS `doc.privateName` (`_*`).
+            --- @diagnostic disable-next-line: invisible
+            assert.is_nil(captured_initialize_params.clientCapabilities._meta)
         end)
     end)
 

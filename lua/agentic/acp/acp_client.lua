@@ -72,6 +72,8 @@ function ACPClient:new(config, on_ready, provider_name)
         },
     }
     if provider_name == "cursor-acp" then
+        --- ACP `_meta` collides with LuaLS `doc.privateName` (`_*`).
+        --- @diagnostic disable-next-line: invisible
         capabilities._meta = {
             parameterizedModelPicker = true,
         }

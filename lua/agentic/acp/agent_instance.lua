@@ -44,7 +44,7 @@ function AgentInstance.get_instance(provider_name, on_ready)
         "Creating new ACP agent instance for provider: " .. provider_name
     )
 
-    client = ACPClient:new(config, on_ready or function() end)
+    client = ACPClient:new(config, on_ready or function() end, provider_name)
     AgentInstance._instances[provider_name] = client
 
     return client

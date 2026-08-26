@@ -114,6 +114,13 @@ describe("agentic.acp.AgentInstance", function()
         assert.spy(on_ready).was.called(2)
     end)
 
+    it("forwards provider_name to ACPClient:new", function()
+        AgentInstance.get_instance("codex-acp", function() end)
+
+        assert.equal(4, client_new_spy.calls[1].n)
+        assert.equal("codex-acp", client_new_spy.calls[1][4])
+    end)
+
     it("returns a cached client without constructing another", function()
         local first = AgentInstance.get_instance("codex-acp", function() end)
         client_new_spy:reset()
