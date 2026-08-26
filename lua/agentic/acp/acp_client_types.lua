@@ -17,6 +17,7 @@
 --- @field fs agentic.acp.FileSystemCapability
 --- @field terminal boolean
 --- @field session? agentic.acp.ClientSessionCapabilities
+--- @field _meta? table<string, any>
 
 --- @class agentic.acp.InitializeParams
 --- @field protocolVersion number

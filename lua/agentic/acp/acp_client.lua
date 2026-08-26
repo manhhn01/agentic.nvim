@@ -55,8 +55,28 @@ ACPClient.ERROR_CODES = {
 
 --- @param config agentic.acp.ACPProviderConfig
 --- @param on_ready fun(client: agentic.acp.ACPClient)
+--- @param provider_name agentic.UserConfig.ProviderName|nil
 --- @return agentic.acp.ACPClient client
-function ACPClient:new(config, on_ready)
+function ACPClient:new(config, on_ready, provider_name)
+    --- @type agentic.acp.ClientCapabilities
+    local capabilities = {
+        fs = {
+            readTextFile = false,
+            writeTextFile = false,
+        },
+        terminal = false,
+        session = {
+            configOptions = {
+                boolean = vim.empty_dict(),
+            },
+        },
+    }
+    if provider_name == "cursor-acp" then
+        capabilities._meta = {
+            parameterizedModelPicker = true,
+        }
+    end
+
     --- @type agentic.acp.ACPClientData
     local instance = {
         provider_config = config,
@@ -67,18 +87,7 @@ function ACPClient:new(config, on_ready)
             name = "Agentic.nvim",
             version = "0.0.1",
         },
-        capabilities = {
-            fs = {
-                readTextFile = false,
-                writeTextFile = false,
-            },
-            terminal = false,
-            session = {
-                configOptions = {
-                    boolean = vim.empty_dict(),
-                },
-            },
-        },
+        capabilities = capabilities,
         auth_methods = {},
         ready_listeners = {},
         callbacks = {},

@@ -63,8 +63,9 @@ describe("ACPClient", function()
     }
 
     --- @param agent_caps agentic.acp.AgentCapabilities|nil
+    --- @param provider_name agentic.UserConfig.ProviderName|nil
     --- @return agentic.acp.ACPClient client
-    local function create_ready_client(agent_caps)
+    local function create_ready_client(agent_caps, provider_name)
         create_transport_stub:invokes(function(_config, callbacks)
             captured_on_state_change = callbacks.on_state_change
             captured_on_message = callbacks.on_message
@@ -96,7 +97,11 @@ describe("ACPClient", function()
             end
         end)
 
-        local client = ACPClient:new({ command = "test-agent" }, function() end)
+        local client = ACPClient:new(
+            { command = "test-agent" },
+            function() end,
+            provider_name
+        )
 
         transport_send_stub:reset()
         transport_send_stub:invokes(function() end)
@@ -221,6 +226,32 @@ describe("ACPClient", function()
 
             local encoded = vim.json.encode(captured_initialize_params)
             assert.is_not_nil(encoded:find('"boolean":{}', 1, true))
+        end)
+
+        it(
+            "advertises parameterizedModelPicker for cursor-acp",
+            function()
+                create_ready_client(nil, "cursor-acp")
+
+                assert.is_not_nil(captured_initialize_params)
+                --- @cast captured_initialize_params agentic.acp.InitializeParams
+
+                local meta =
+                    captured_initialize_params.clientCapabilities._meta
+                assert.is_not_nil(meta)
+                --- @cast meta -nil
+                assert.equal(true, meta.parameterizedModelPicker)
+            end
+        )
+
+        it("omits _meta for a non-Cursor provider", function()
+            create_ready_client()
+
+            assert.is_not_nil(captured_initialize_params)
+            --- @cast captured_initialize_params agentic.acp.InitializeParams
+            assert.is_nil(
+                captured_initialize_params.clientCapabilities._meta
+            )
         end)
     end)
 
