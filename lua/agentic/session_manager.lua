@@ -766,15 +766,20 @@ function SessionManager:_apply_start_metadata(response)
 end
 
 function SessionManager:_apply_initial_options()
-    local function apply_initial_thought_level()
+    local function apply_post_model_defaults()
         self.config_options:set_initial_thought_level(
             self.agent.provider_config.default_thought_level
         )
+        if self.provider_name == "cursor-acp" then
+            self.config_options:set_initial_optimize_for(
+                self.agent.provider_config.auto_optimize_for
+            )
+        end
     end
 
     local will_change_model = self.config_options:set_initial_model(
         self.agent.provider_config.initial_model,
-        apply_initial_thought_level
+        apply_post_model_defaults
     )
 
     self.config_options:set_initial_mode(
@@ -782,7 +787,7 @@ function SessionManager:_apply_initial_options()
     )
 
     if not will_change_model then
-        apply_initial_thought_level()
+        apply_post_model_defaults()
     end
 end
 

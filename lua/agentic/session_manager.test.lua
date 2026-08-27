@@ -1842,6 +1842,117 @@ describe("agentic.SessionManager", function()
         )
     end)
 
+    describe("initial auto_optimize_for wiring", function()
+        local AgentConfigOptions = require("agentic.acp.agent_config_options")
+
+        --- @type TestStub
+        local get_instance_stub
+        --- @type TestStub
+        local notify_stub
+        --- @type TestStub
+        local schedule_stub
+        --- @type TestStub
+        local health_check_stub
+        --- @type TestStub
+        local set_initial_optimize_for_stub
+
+        --- @type fun()[]
+        local schedule_queue = {}
+
+        local function flush_schedule()
+            while #schedule_queue > 0 do
+                local fn = table.remove(schedule_queue, 1)
+                fn()
+            end
+        end
+
+        --- @param provider_name agentic.UserConfig.ProviderName
+        local function stub_provider(provider_name)
+            local AgentInstance = require("agentic.acp.agent_instance")
+            local ACPHealth = require("agentic.acp.acp_health")
+            local Config = require("agentic.config")
+
+            notify_stub = spy.stub(Logger, "notify")
+            schedule_queue = {}
+            schedule_stub = spy.stub(vim, "schedule")
+            schedule_stub:invokes(function(fn)
+                table.insert(schedule_queue, fn)
+            end)
+            health_check_stub = spy.stub(ACPHealth, "check_configured_provider")
+            health_check_stub:returns(true)
+            set_initial_optimize_for_stub =
+                spy.stub(AgentConfigOptions, "set_initial_optimize_for")
+            get_instance_stub = spy.stub(AgentInstance, "get_instance")
+            get_instance_stub:invokes(function(name, callback)
+                --- @type agentic.acp.ACPClient
+                local fake = {}
+                fake.state = "ready"
+                fake.provider_config = {
+                    name = name or "Test",
+                    initial_model = nil,
+                    default_mode = nil,
+                    auto_optimize_for = "cost",
+                }
+                fake.agent_info = {}
+                function fake:when_ready(on_ready, _on_failure)
+                    vim.schedule(function()
+                        on_ready(fake)
+                    end)
+                end
+                function fake:create_session(_h, cb)
+                    cb({
+                        sessionId = "test-session",
+                        configOptions = nil,
+                        modes = nil,
+                        models = nil,
+                    })
+                end
+                function fake:cancel_session() end
+                if callback then
+                    callback(fake)
+                end
+                return fake
+            end)
+            Config.provider = provider_name
+        end
+
+        after_each(function()
+            notify_stub:revert()
+            schedule_stub:revert()
+            health_check_stub:revert()
+            get_instance_stub:revert()
+            set_initial_optimize_for_stub:revert()
+
+            local SessionRegistry = require("agentic.session_registry")
+            for _, session in ipairs(SessionRegistry.list()) do
+                SessionRegistry.destroy(session.session_key)
+            end
+        end)
+
+        it("forwards auto_optimize_for on cursor-acp", function()
+            stub_provider("cursor-acp")
+            local session = new_test_manager()
+            start_test_manager(session, { kind = "new" })
+            flush_schedule()
+
+            assert.equal(1, set_initial_optimize_for_stub.call_count)
+            local call = set_initial_optimize_for_stub.calls[1]
+            assert.equal("cost", call[2])
+        end)
+
+        it(
+            "does not call set_initial_optimize_for for a non-Cursor provider",
+            function()
+                stub_provider("gemini-acp")
+                local session = new_test_manager()
+                start_test_manager(session, { kind = "new" })
+                flush_schedule()
+
+                assert.equal(0, set_initial_optimize_for_stub.call_count)
+            end
+        )
+    end)
+
     describe("_build_handlers: on_request_permission", function()
         local Config = require("agentic.config")
         --- @type TestStub

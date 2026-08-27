@@ -492,6 +492,61 @@ function AgentConfigOptions:set_initial_thought_level(target_value)
     self:handle_thought_level_change(target_value)
 end
 
+--- @param target_value string|nil
+function AgentConfigOptions:set_initial_optimize_for(target_value)
+    if not target_value or target_value == "" then
+        Logger.debug("not setting initial optimize_for", target_value)
+        return
+    end
+
+    --- @type agentic.acp.ConfigOption|nil
+    local optimize_for
+    for _, option in ipairs(self.options) do
+        if option.id == "optimize_for" and option.type ~= "boolean" then
+            --- @cast option agentic.acp.ConfigOption
+            optimize_for = option
+            break
+        end
+    end
+
+    if not optimize_for then
+        Logger.notify(
+            string.format(
+                "Configured auto_optimize_for '%s' not available."
+                    .. " Provider has no optimize_for option",
+                target_value
+            ),
+            vim.log.levels.WARN,
+            { title = "Agentic" }
+        )
+        return
+    end
+
+    if getter(optimize_for, target_value) == nil then
+        Logger.notify(
+            string.format(
+                "Configured auto_optimize_for '%s' not available."
+                    .. " Using provider's default '%s'",
+                target_value,
+                optimize_for.currentValue or "unknown"
+            ),
+            vim.log.levels.WARN,
+            { title = "Agentic" }
+        )
+        return
+    end
+
+    if target_value == optimize_for.currentValue then
+        Logger.debug(
+            "initial optimize_for already matches current",
+            target_value
+        )
+        return
+    end
+
+    self:handle_change(optimize_for.id, target_value)
+end
+
 --- @param target agentic.acp.ConfigOption|nil
 --- @param prompt string
 --- @param handle_change fun(value: string): any

@@ -96,6 +96,20 @@ describe("agentic.acp.AgentConfigOptions", function()
     }
 
     --- @type agentic.acp.ConfigOption
+    local optimize_for_option = {
+        id = "optimize_for",
+        category = "model_config",
+        currentValue = "balanced",
+        description = "Optimize Auto routing",
+        name = "Optimize For",
+        options = {
+            { value = "cost", name = "Cost" },
+            { value = "balanced", name = "Balance" },
+            { value = "intelligence", name = "Intelligence" },
+        },
+    }
+
+    --- @type agentic.acp.ConfigOption
     local multi_thought = {
         id = "thought-multi",
         category = "thought_level",
@@ -1395,6 +1409,78 @@ describe("agentic.acp.AgentConfigOptions", function()
                 assert.equal(0, notify_stub.call_count)
             end
         )
+    end)
+
+    describe("set_initial_optimize_for", function()
+        --- @type TestStub
+        local notify_stub
+        --- @type TestStub
+        local set_config_stub
+        --- @type agentic.acp.AgentConfigOptions
+        local config
+
+        before_each(function()
+            --- @type any
+            local agent = { set_config_option = function() end }
+            config = make_with_agent(agent, { id = "s1" })
+            config:set_options({ optimize_for_option })
+            set_config_stub = spy.stub(agent, "set_config_option")
+            notify_stub = spy.stub(require("agentic.utils.logger"), "notify")
+        end)
+
+        after_each(function()
+            set_config_stub:revert()
+            notify_stub:revert()
+        end)
+
+        --- `optimize_for_option.currentValue` is "balanced".
+        for _, case in ipairs({
+            { name = "nil target", target = nil, dispatch = 0, notify = 0 },
+            { name = "empty target", target = "", dispatch = 0, notify = 0 },
+            {
+                name = "invalid target",
+                target = "nonexistent",
+                dispatch = 0,
+                notify = 1,
+            },
+            {
+                name = "target equals current",
+                target = "balanced",
+                dispatch = 0,
+                notify = 0,
+            },
+            {
+                name = "target valid and different",
+                target = "cost",
+                dispatch = 1,
+                notify = 0,
+            },
+        }) do
+            it(case.name, function()
+                config:set_initial_optimize_for(case.target)
+
+                assert.equal(case.dispatch, set_config_stub.call_count)
+                assert.equal(case.notify, notify_stub.call_count)
+
+                if case.dispatch == 1 then
+                    assert.equal(
+                        "optimize_for",
+                        set_config_stub.calls[1][2].configId
+                    )
+                    assert.equal(case.target, set_config_stub.calls[1][2].value)
+                end
+            end)
+        end
+
+        it("warns when the provider has no optimize_for option", function()
+            config:clear()
+
+            config:set_initial_optimize_for("cost")
+
+            assert.equal(0, set_config_stub.call_count)
+            assert.equal(1, notify_stub.call_count)
+            assert.equal(vim.log.levels.WARN, notify_stub.calls[1][2])
+        end)
     end)
 
     describe("clear", function()

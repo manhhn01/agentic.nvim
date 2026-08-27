@@ -349,6 +349,11 @@ by configuring the `acp_providers` property:
         command = "~/.local/bin/codex-acp",
       },
 
+      -- Cursor Auto: start in Cost instead of the provider's balanced default
+      ["cursor-acp"] = {
+        auto_optimize_for = "cost",
+      },
+
       -- Add any new ACP-compatible provider — the name and command are up to you
       ["my-cool-acp"] = {
         name = "My Cool ACP",
@@ -375,6 +380,10 @@ by configuring the `acp_providers` property:
   creation (e.g., `"haiku"`)
 - `default_thought_level` (string, optional) - Default thought effort level to
   apply on session creation (e.g., `"high"`, `"max"` for Claude)
+- `auto_optimize_for` (string, optional) - Cursor only (`"cursor-acp"`). Default
+  Auto routing preference on session creation: `"cost"`, `"balanced"`, or
+  `"intelligence"`. Applied after the model default, same as
+  `default_thought_level`. Unset keeps Cursor's balanced default.
 
 > [!NOTE]  
 > Customizing a provider only requires specifying the fields you want to
